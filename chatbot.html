@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Chatbot — DeepSeek</title>
+  <meta name="description" content="A premium AI chatbot powered by DeepSeek with voice input and output support.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Syne:wght@600;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    /* ── Reset & Tokens ───────────────────────────────────── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #080810;
+      --surface: #0f0f1a;
+      --surface2: #16162a;
+      --surface3: #1e1e35;
+      --border: rgba(139, 92, 246, 0.12);
+      --border2: rgba(139, 92, 246, 0.25);
+      --text: #e8e6f0;
+      --text-dim: #9490b0;
+      --accent: #7c3aed;
+      --accent-light: #a78bfa;
+      --accent-glow: rgba(124, 58, 237, 0.35);
+      --user-bg: linear-gradient(135deg, #7c3aed, #a855f7);
+      --bot-bg: #16162a;
+      --green: #34d399;
+      --red: #f87171;
+      --font-head: 'Syne', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --radius: 20px;
+      --radius-sm: 12px;
+      --send-bg: linear-gradient(135deg, #7c3aed, #a855f7);
+      --sidebar-w: 260px;
+    }
+
+    html,
+    body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      overflow: hidden;
+    }
+
+    /* scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 4px;
+    }
+
+    /* ── Layout ───────────────────────────────────────────── */
+    .app {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ──────────────────────────────────────────── */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 16px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .logo {
+      font-family: var(--font-head);
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      padding: 0 8px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .logo-icon {
+      width: 34px;
+      height: 34px;
+      background: var(--user-bg);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .logo-text span {
+      color: var(--accent-light);
+    }
+
+    .sidebar-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 8px 8px 4px;
+    }
+
+    .sidebar-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: all 0.18s;
+      text-align: left;
+      width: 100%;
+    }
+
+    .sidebar-btn:hover {
+      background: var(--surface2);
+      color: var(--text);
+    }
+
+    .sidebar-btn .s-icon {
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 8px 0;
+    }
+
+    /* Auto-speak toggle */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+    }
+
+    .toggle-label {
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    .toggle {
+      position: relative;
+      width: 38px;
+      height: 20px;
+      cursor: pointer;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      background: var(--surface3);
+      border-radius: 20px;
+      transition: background 0.25s;
+      border: 1px solid var(--border2);
+    }
+
+    .toggle input:checked+.toggle-track {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 14px;
+      height: 14px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.25s;
+    }
+
+    .toggle input:checked~.toggle-thumb {
+      transform: translateX(18px);
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      font-size: 11px;
+      color: var(--text-dim);
+      padding: 12px 8px 0;
+      border-top: 1px solid var(--border);
+      line-height: 1.5;
+    }
+
+    .sidebar-footer a {
+      color: var(--accent-light);
+      text-decoration: none;
+    }
+
+    /* ── Main Chat Area ───────────────────────────────────── */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* ── Header ───────────────────────────────────────────── */
+    header {
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      background: rgba(8, 8, 16, 0.85);
+      backdrop-filter: blur(12px);
+    }
+
+    .header-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-av {
+      width: 38px;
+      height: 38px;
+      background: var(--user-bg);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    .header-name {
+      font-family: var(--font-head);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .header-sub {
+      font-size: 12px;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: statusPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes statusPulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .4
+      }
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .hdr-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border2);
+      background: var(--surface2);
+      color: var(--text-dim);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      transition: all 0.18s;
+    }
+
+    .hdr-btn:hover {
+      color: var(--text);
+      border-color: rgba(139, 92, 246, 0.45);
+      background: var(--surface3);
+    }
+
+    /* ── Chat Window ──────────────────────────────────────── */
+    #chat-window {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      scroll-behavior: smooth;
+    }
+
+    .bubble-row {
+      display: flex;
+      gap: 12px;
+      padding: 4px 28px;
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+      animation: slideUp 0.22s cubic-bezier(.25, .8, .25, 1);
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    .bubble-row.user {
+      justify-content: flex-end;
+    }
+
+    .bubble-row.bot {
+      justify-content: flex-start;
+    }
+
+    /* Avatar */
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      flex-shrink: 0;
+      align-self: flex-end;
+    }
+
+    .avatar.bot-av {
+      background: var(--surface2);
+      color: var(--accent-light);
+      border: 1px solid var(--border2);
+      font-family: var(--font-head);
+      font-size: 12px;
+    }
+
+    .avatar.user-av {
+      background: var(--user-bg);
+      color: #fff;
+      box-shadow: 0 2px 8px var(--accent-glow);
+    }
+
+    /* Bubble */
+    .bubble {
+      padding: 13px 17px;
+      border-radius: 18px;
+      font-size: 14.5px;
+      line-height: 1.65;
+      max-width: 68%;
+      word-break: break-word;
+      white-space: pre-wrap;
+      position: relative;
+    }
+
+    .bubble.user {
+      background: var(--user-bg);
+      color: #fff;
+      border-bottom-right-radius: 5px;
+      box-shadow: 0 4px 16px var(--accent-glow);
+    }
+
+    .bubble.bot {
+      background: var(--bot-bg);
+      color: var(--text);
+      border: 1px solid var(--border2);
+      border-bottom-left-radius: 5px;
+    }
+
+    /* Typing dots */
+    .bubble.typing {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      padding: 16px 20px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      background: var(--text-dim);
+      border-radius: 50%;
+      animation: dotBounce 1.3s ease-in-out infinite;
+    }
+
+    .dot:nth-child(2) {
+      animation-delay: .18s;
+    }
+
+    .dot:nth-child(3) {
+      animation-delay: .36s;
+    }
+
+    @keyframes dotBounce {
+
+      0%,
+      60%,
+      100% {
+        transform: translateY(0)
+      }
+
+      30% {
+        transform: translateY(-6px)
+      }
+    }
+
+    /* TTS button on bot bubbles */
+    .tts-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    .tts-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-dim);
+      font-size: 14px;
+      padding: 5px 7px;
+      border-radius: 8px;
+      transition: all 0.18s;
+      line-height: 1;
+    }
+
+    .tts-btn:hover {
+      color: var(--accent-light);
+      background: var(--surface3);
+    }
+
+    .tts-btn.speaking {
+      color: var(--accent-light);
+      animation: speakGlow 0.9s ease-in-out infinite;
+    }
+
+    @keyframes speakGlow {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .45
+      }
+    }
+
+    /* ── Controls ─────────────────────────────────────────── */
+    .controls-wrap {
+      padding: 12px 28px 22px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      background: rgba(8, 8, 16, 0.9);
+      backdrop-filter: blur(12px);
+    }
+
+    /* voice waveform bar (shown when mic is active) */
+    .waveform-bar {
+      display: none;
+      max-width: 820px;
+      margin: 0 auto 10px;
+      height: 32px;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .waveform-bar.active {
+      display: flex;
+    }
+
+    .wave-line {
+      width: 3px;
+      background: var(--accent);
+      border-radius: 3px;
+      animation: waveDance 0.7s ease-in-out infinite alternate;
+      opacity: 0.85;
+    }
+
+    .wave-line:nth-child(1) {
+      height: 8px;
+      animation-delay: 0s;
+    }
+
+    .wave-line:nth-child(2) {
+      height: 16px;
+      animation-delay: .07s;
+    }
+
+    .wave-line:nth-child(3) {
+      height: 22px;
+      animation-delay: .14s;
+    }
+
+    .wave-line:nth-child(4) {
+      height: 28px;
+      animation-delay: .21s;
+    }
+
+    .wave-line:nth-child(5) {
+      height: 22px;
+      animation-delay: .28s;
+    }
+
+    .wave-line:nth-child(6) {
+      height: 14px;
+      animation-delay: .35s;
+    }
+
+    .wave-line:nth-child(7) {
+      height: 22px;
+      animation-delay: .28s;
+    }
+
+    .wave-line:nth-child(8) {
+      height: 28px;
+      animation-delay: .21s;
+    }
+
+    .wave-line:nth-child(9) {
+      height: 22px;
+      animation-delay: .14s;
+    }
+
+    .wave-line:nth-child(10) {
+      height: 16px;
+      animation-delay: .07s;
+    }
+
+    .wave-line:nth-child(11) {
+      height: 8px;
+      animation-delay: 0s;
+    }
+
+    @keyframes waveDance {
+      from {
+        transform: scaleY(0.4)
+      }
+
+      to {
+        transform: scaleY(1)
+      }
+    }
+
+    #voice-status {
+      text-align: center;
+      font-size: 12px;
+      color: var(--accent-light);
+      min-height: 16px;
+      margin-bottom: 4px;
+      font-style: italic;
+      letter-spacing: .2px;
+    }
+
+    /* hint chips */
+    .hint-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 0 auto 10px;
+      max-width: 820px;
+    }
+
+    .hint-chip {
+      font-size: 12px;
+      padding: 5px 13px;
+      border-radius: 20px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+      font-family: var(--font-body);
+    }
+
+    .hint-chip:hover {
+      color: var(--accent-light);
+      border-color: var(--accent);
+      background: var(--surface3);
+    }
+
+    /* Input bar */
+    .input-bar {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 16px;
+      padding: 10px 10px 10px 18px;
+      max-width: 820px;
+      margin: 0 auto;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-bar:focus-within {
+      border-color: rgba(124, 58, 237, 0.5);
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+    }
+
+    #text-input {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 14.5px;
+      resize: none;
+      line-height: 1.5;
+      max-height: 130px;
+      overflow-y: auto;
+      padding: 2px 0;
+      scrollbar-width: none;
+    }
+
+    #text-input::-webkit-scrollbar {
+      display: none;
+    }
+
+    #text-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    /* icon buttons in input bar */
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+      transition: all 0.18s;
+    }
+
+    #mic-btn {
+      background: var(--surface3);
+      color: var(--text-dim);
+      border: 1px solid var(--border2);
+    }
+
+    #mic-btn:hover {
+      color: var(--text);
+      border-color: rgba(139, 92, 246, 0.45);
+    }
+
+    #mic-btn.listening {
+      background: rgba(124, 58, 237, 0.18);
+      color: var(--accent-light);
+      border-color: rgba(124, 58, 237, 0.6);
+      animation: micRing 1.1s ease-in-out infinite;
+    }
+
+    @keyframes micRing {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(124, 58, 237, .4)
+      }
+
+      50% {
+        box-shadow: 0 0 0 7px rgba(124, 58, 237, 0)
+      }
+    }
+
+    #send-btn {
+      background: var(--send-bg);
+      color: #fff;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    #send-btn:hover {
+      filter: brightness(1.15);
+      transform: scale(1.04);
+    }
+
+    #send-btn:active {
+      transform: scale(0.96);
+    }
+
+    #send-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+      transform: none;
+      filter: none;
+      box-shadow: none;
+    }
+
+    /* ── Welcome screen ───────────────────────────────────── */
+    .welcome-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 32px;
+      text-align: center;
+    }
+
+    .welcome-screen .w-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: var(--user-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 8px 28px var(--accent-glow);
+      margin-bottom: 8px;
+    }
+
+    .welcome-screen h1 {
+      font-family: var(--font-head);
+      font-size: 26px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #e8e6f0, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .welcome-screen p {
+      color: var(--text-dim);
+      font-size: 14px;
+      max-width: 340px;
+      line-height: 1.65;
+    }
+
+    .feature-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .pill {
+      font-size: 12px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ── Responsive ───────────────────────────────────────── */
+    @media (max-width: 640px) {
+      .sidebar {
+        display: none;
+      }
+
+      .bubble-row {
+        padding: 4px 12px;
+      }
+
+      .controls-wrap {
+        padding: 10px 12px 18px;
+      }
+
+      header {
+        padding: 14px 16px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="app">
+
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar">
+      <div class="logo">
+        <div class="logo-icon">🤖</div>
+        <div class="logo-text">chat<span>.</span>AI</div>
+      </div>
+
+      <div class="sidebar-label">Controls</div>
+
+      <button class="sidebar-btn" onclick="clearChat()">
+        <span class="s-icon">🗑️</span> Clear conversation
+      </button>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="sidebar-label">Voice Output</div>
+      <div class="toggle-row">
+        <span class="toggle-label">Auto-speak replies</span>
+        <label class="toggle">
+          <input type="checkbox" id="auto-speak-toggle">
+          <span class="toggle-track"></span>
+          <span class="toggle-thumb"></span>
+        </label>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="sidebar-label">Hints</div>
+      <button class="sidebar-btn" onclick="insertHintText('What can you do?')">
+        <span class="s-icon">💡</span> What can you do?
+      </button>
+      <button class="sidebar-btn" onclick="insertHintText('Tell me a fun fact')">
+        <span class="s-icon">🎲</span> Tell me a fun fact
+      </button>
+      <button class="sidebar-btn" onclick="insertHintText('Write me a poem')">
+        <span class="s-icon">✍️</span> Write me a poem
+      </button>
+      <button class="sidebar-btn" onclick="insertHintText('Explain quantum computing')">
+        <span class="s-icon">⚛️</span> Explain quantum
+      </button>
+
+      <div class="sidebar-footer">
+        Powered by <a href="https://github.com/marketplace/models" target="_blank">DeepSeek V3</a> via GitHub Models
+      </div>
+    </aside>
+
+    <!-- ── Main ── -->
+    <div class="main">
+
+      <!-- Header -->
+      <header>
+        <div class="header-info">
+          <div class="header-av">🤖</div>
+          <div>
+            <div class="header-name">DeepSeek Assistant</div>
+            <div class="header-sub">
+              <span class="status-dot"></span>
+              <span>Online · DeepSeek-V3</span>
+            </div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="hdr-btn" title="Stop speaking" onclick="stopSpeaking()">🔇</button>
+          <button class="hdr-btn" title="Clear chat" onclick="clearChat()">🗑️</button>
+        </div>
+      </header>
+
+      <!-- Chat window -->
+      <div id="chat-window">
+        <!-- Welcome screen shown when empty -->
+        <div class="welcome-screen" id="welcome-screen">
+          <div class="w-icon">✨</div>
+          <h1>How can I help?</h1>
+          <p>Ask me anything. You can type or click the mic to speak — I'll reply in text and optionally out loud.</p>
+          <div class="feature-pills">
+            <span class="pill">💬 Text input &amp; output</span>
+            <span class="pill">🎙️ Voice input</span>
+            <span class="pill">🔊 Voice output</span>
+            <span class="pill">🧠 DeepSeek V3</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls-wrap">
+        <!-- Waveform (shown when listening) -->
+        <div class="waveform-bar" id="waveform">
+          <div class="wave-line"></div>
+          <div class="wave-line"></div>
+          <div class="wave-line"></div>
+          <div class="wave-line"></div>
+          <div class="wave-line"></div>
+          <div class="wave-line"></div>
+          <div class="wave-line"></div>
+          <div class="wave-line"></div>
+          <div class="wave-line"></div>
+          <div class="wave-line"></div>
+          <div class="wave-line"></div>
+        </div>
+
+        <div id="voice-status"></div>
+
+        <!-- Quick chips -->
+        <div class="hint-row">
+          <div class="hint-chip" onclick="insertHintText(this.textContent)">What can you do?</div>
+          <div class="hint-chip" onclick="insertHintText(this.textContent)">Tell me a fun fact</div>
+          <div class="hint-chip" onclick="insertHintText(this.textContent)">Write me a poem</div>
+          <div class="hint-chip" onclick="insertHintText(this.textContent)">Explain quantum computing</div>
+        </div>
+
+        <!-- Input bar -->
+        <div class="input-bar">
+          <textarea id="text-input" rows="1" placeholder="Message DeepSeek…" aria-label="Type your message"></textarea>
+          <button class="icon-btn" id="mic-btn" title="Voice input (hold to speak)" onclick="toggleMic()">🎙️</button>
+          <button class="icon-btn" id="send-btn" title="Send" onclick="sendMessage()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+    </div><!-- /.main -->
+  </div><!-- /.app -->
+
+  <script>
+    /* ── DOM refs ───────────────────────────────────────────── */
+    const chatWindow = document.getElementById('chat-window');
+    const textInput = document.getElementById('text-input');
+    const micBtn = document.getElementById('mic-btn');
+    const sendBtn = document.getElementById('send-btn');
+    const voiceStatus = document.getElementById('voice-status');
+    const waveform = document.getElementById('waveform');
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const autoSpeakToggle = document.getElementById('auto-speak-toggle');
+
+    const API_URL = 'http://localhost:5000/chat';
+    const CLEAR_URL = 'http://localhost:5000/clear';
+
+    let recognition = null;
+    let isListening = false;
+    let currentSpeech = null;   // currently speaking TTS btn reference
+    let voices = [];
+
+    /* ── Voices preload ─────────────────────────────────────── */
+    function loadVoices() {
+      voices = window.speechSynthesis.getVoices();
+    }
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+
+    /* ── Auto-scroll ────────────────────────────────────────── */
+    function scrollBottom() {
+      chatWindow.scrollTo({ top: chatWindow.scrollHeight, behavior: 'smooth' });
+    }
+
+    /* ── Textarea auto-resize ───────────────────────────────── */
+    textInput.addEventListener('input', () => {
+      textInput.style.height = 'auto';
+      textInput.style.height = Math.min(textInput.scrollHeight, 130) + 'px';
+    });
+    textInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+
+    /* ── Send message ───────────────────────────────────────── */
+    async function sendMessage() {
+      const text = textInput.value.trim();
+      if (!text || sendBtn.disabled) return;
+
+      hideWelcome();
+      appendBubble('user', text);
+      textInput.value = '';
+      textInput.style.height = 'auto';
+      sendBtn.disabled = true;
+
+      const typingId = appendTyping();
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text })
+        });
+        const data = await res.json();
+        const reply = data.reply || data.response || data.content || '⚠️ No response from server.';
+        removeTyping(typingId);
+        const botRow = appendBubble('bot', reply);
+        if (autoSpeakToggle.checked) {
+          const ttsBtn = botRow.querySelector('.tts-btn');
+          if (ttsBtn) speakText(ttsBtn, reply);
+        }
+      } catch (err) {
+        removeTyping(typingId);
+        appendBubble('bot', `⚠️ Cannot reach the server at ${API_URL}.\nIs your Flask server running?  →  python server.py`);
+        console.error(err);
+      }
+
+      sendBtn.disabled = false;
+      scrollBottom();
+    }
+
+    /* ── Hide welcome ───────────────────────────────────────── */
+    function hideWelcome() {
+      if (welcomeScreen) welcomeScreen.style.display = 'none';
+    }
+
+    /* ── Append bubble ──────────────────────────────────────── */
+    function appendBubble(role, text) {
+      const row = document.createElement('div');
+      row.className = `bubble-row ${role}`;
+
+      const av = document.createElement('div');
+      av.className = role === 'user' ? 'avatar user-av' : 'avatar bot-av';
+      av.textContent = role === 'user' ? '🧑' : 'AI';
+
+      const bub = document.createElement('div');
+      bub.className = `bubble ${role}`;
+      bub.textContent = text;
+
+      if (role === 'user') {
+        row.appendChild(bub);
+        row.appendChild(av);
+      } else {
+        const ttsWrap = document.createElement('div');
+        ttsWrap.className = 'tts-wrap';
+
+        const ttsBtn = document.createElement('button');
+        ttsBtn.className = 'tts-btn';
+        ttsBtn.title = 'Read aloud';
+        ttsBtn.innerHTML = '🔊';
+        ttsBtn.onclick = () => speakText(ttsBtn, text);
+        ttsWrap.appendChild(ttsBtn);
+
+        row.appendChild(av);
+        row.appendChild(bub);
+        row.appendChild(ttsWrap);
+      }
+
+      chatWindow.appendChild(row);
+      scrollBottom();
+      return row;
+    }
+
+    /* ── Typing indicator ───────────────────────────────────── */
+    function appendTyping() {
+      const id = 'typing-' + Date.now();
+      const row = document.createElement('div');
+      row.className = 'bubble-row bot';
+      row.id = id;
+      row.innerHTML = `
+    <div class="avatar bot-av">AI</div>
+    <div class="bubble typing">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>`;
+      chatWindow.appendChild(row);
+      scrollBottom();
+      return id;
+    }
+    function removeTyping(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    /* ── Text-to-Speech ─────────────────────────────────────── */
+    function speakText(btn, text) {
+      // Toggle off if same button clicked
+      if (currentSpeech === btn) {
+        stopSpeaking();
+        return;
+      }
+      stopSpeaking();
+
+      const target = text || btn.closest('.bubble-row')?.querySelector('.bubble')?.textContent;
+      if (!target) return;
+
+      const utt = new SpeechSynthesisUtterance(target);
+      utt.rate = 1.0; utt.pitch = 1.05; utt.volume = 1.0;
+      const preferred = voices.find(v =>
+        v.name.toLowerCase().includes('google') ||
+        (v.lang === 'en-US' && !v.name.toLowerCase().includes('microsoft'))
+      ) || voices.find(v => v.lang === 'en-US') || voices[0];
+      if (preferred) utt.voice = preferred;
+
+      btn.classList.add('speaking');
+      btn.innerHTML = '⏹️';
+      currentSpeech = btn;
+
+      utt.onend = utt.onerror = () => {
+        btn.classList.remove('speaking');
+        btn.innerHTML = '🔊';
+        currentSpeech = null;
+      };
+
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utt);
+    }
+
+    function stopSpeaking() {
+      window.speechSynthesis.cancel();
+      if (currentSpeech) {
+        currentSpeech.classList.remove('speaking');
+        currentSpeech.innerHTML = '🔊';
+        currentSpeech = null;
+      }
+    }
+
+    /* ── Speech Recognition ─────────────────────────────────── */
+    function toggleMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        setVoiceStatus('⚠️ Voice input not supported. Please use Chrome or Edge.', true);
+        return;
+      }
+
+      if (isListening) {
+        recognition.stop();
+        return;
+      }
+
+      recognition = new SR();
+      recognition.lang = 'en-US';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isListening = true;
+        micBtn.classList.add('listening');
+        waveform.classList.add('active');
+        textInput.placeholder = 'Listening…';
+        setVoiceStatus('🎙️ Listening — speak now…');
+      };
+
+      recognition.onresult = e => {
+        let interim = '', final = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) final += e.results[i][0].transcript;
+          else interim += e.results[i][0].transcript;
+        }
+        textInput.value = final || interim;
+        textInput.style.height = 'auto';
+        textInput.style.height = Math.min(textInput.scrollHeight, 130) + 'px';
+        if (final) setVoiceStatus('✅ Got it! Press Send or Enter.');
+      };
+
+      recognition.onerror = e => {
+        const msgs = {
+          'no-speech': '⚠️ No speech detected. Try again.',
+          'audio-capture': '⚠️ No microphone found.',
+          'not-allowed': '⚠️ Microphone access denied.',
+        };
+        setVoiceStatus(msgs[e.error] || `⚠️ Error: ${e.error}`, true);
+        stopListeningUI();
+      };
+
+      recognition.onend = () => stopListeningUI();
+      recognition.start();
+    }
+
+    function stopListeningUI() {
+      isListening = false;
+      micBtn.classList.remove('listening');
+      waveform.classList.remove('active');
+      textInput.placeholder = 'Message DeepSeek…';
+      setTimeout(() => setVoiceStatus(''), 3500);
+    }
+
+    function setVoiceStatus(msg, isError = false) {
+      voiceStatus.textContent = msg;
+      voiceStatus.style.color = isError ? 'var(--red)' : 'var(--accent-light)';
+    }
+
+    /* ── Clear chat ─────────────────────────────────────────── */
+    async function clearChat() {
+      // Remove all bubble rows
+      chatWindow.querySelectorAll('.bubble-row').forEach(el => el.remove());
+      // Show welcome screen again
+      if (welcomeScreen) welcomeScreen.style.display = '';
+      stopSpeaking();
+      // Clear server history
+      try { await fetch(CLEAR_URL, { method: 'POST' }); } catch (_) { }
+    }
+
+    /* ── Hint chips ─────────────────────────────────────────── */
+    function insertHintText(txt) {
+      textInput.value = txt.trim();
+      textInput.style.height = 'auto';
+      textInput.style.height = Math.min(textInput.scrollHeight, 130) + 'px';
+      textInput.focus();
+    }
+  </script>
+</body>
+
+</html>
